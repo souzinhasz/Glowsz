@@ -1,0 +1,13 @@
+{
+  "/_global-error/page": "/_global-error",
+  "/_not-found/page": "/_not-found",
+  "/auth/login/page": "/auth/login",
+  "/auth/signup/page": "/auth/signup",
+  "/dashboard/checklist/page": "/dashboard/checklist",
+  "/dashboard/community/page": "/dashboard/community",
+  "/dashboard/page": "/dashboard",
+  "/dashboard/trails/page": "/dashboard/trails",
+  "/favicon.ico/route": "/favicon.ico",
+  "/page": "/",
+  "/planos/page": "/planos"
+}

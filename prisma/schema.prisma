@@ -1,0 +1,267 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Enums ───────────────────────────────────────────────────────────────────
+
+enum PlanType {
+  FREE
+  PRO
+  ELITE
+}
+
+enum SkinType {
+  OILY
+  DRY
+  COMBINATION
+  NORMAL
+  SENSITIVE
+}
+
+enum ExperienceLevel {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+}
+
+enum TrailSlug {
+  SKINCARE
+  MEWING
+  HYDRATION
+  ELITE
+}
+
+enum BadgeType {
+  STREAK_7
+  STREAK_30
+  STREAK_90
+  FIRST_PHOTO
+  FIRST_POST
+  TRAIL_COMPLETE
+}
+
+// ─── User ────────────────────────────────────────────────────────────────────
+
+model User {
+  id             String    @id @default(cuid())
+  email          String    @unique
+  name           String?
+  avatarUrl      String?
+  supabaseId     String?   @unique
+  plan           PlanType  @default(FREE)
+  planExpiresAt  DateTime?
+  weight         Float?
+  height         Float?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  // Relations
+  profile        UserProfile?
+  habitLogs      HabitLog[]
+  trailProgress  TrailProgress[]
+  progressPhotos ProgressPhoto[]
+  posts          Post[]
+  comments       Comment[]
+  likes          Like[]
+  badges         UserBadge[]
+  subscription   Subscription?
+
+  @@map("users")
+}
+
+// ─── User Profile (onboarding quiz) ─────────────────────────────────────────
+
+model UserProfile {
+  id                 String          @id @default(cuid())
+  userId             String          @unique
+  skinType           SkinType?
+  goal               String?         // e.g. "mewing", "skincare", "full_glow"
+  experienceLevel    ExperienceLevel @default(BEGINNER)
+  availableFrequency Int             @default(7) // days per week
+  biggestChallenge   String?
+  generatedPlan      Json?           // AI-generated plan JSON
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_profiles")
+}
+
+// ─── Subscription ────────────────────────────────────────────────────────────
+
+model Subscription {
+  id              String    @id @default(cuid())
+  userId          String    @unique
+  plan            PlanType
+  status          String    // active | canceled | past_due
+  kiwifyId        String?   @unique
+  stripeId        String?   @unique
+  currentPeriodStart DateTime
+  currentPeriodEnd   DateTime
+  canceledAt      DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("subscriptions")
+}
+
+// ─── Trail & Lessons ─────────────────────────────────────────────────────────
+
+model Trail {
+  id          String    @id @default(cuid())
+  slug        TrailSlug @unique
+  title       String
+  description String
+  coverUrl    String?
+  requiredPlan PlanType @default(FREE)
+  order       Int       @default(0)
+  createdAt   DateTime  @default(now())
+
+  lessons  Lesson[]
+  progress TrailProgress[]
+
+  @@map("trails")
+}
+
+model Lesson {
+  id          String   @id @default(cuid())
+  trailId     String
+  title       String
+  content     String   @db.Text
+  videoUrl    String?
+  order       Int
+  createdAt   DateTime @default(now())
+
+  trail    Trail           @relation(fields: [trailId], references: [id], onDelete: Cascade)
+  progress TrailProgress[]
+  checklist LessonChecklist[]
+
+  @@map("lessons")
+}
+
+model LessonChecklist {
+  id       String @id @default(cuid())
+  lessonId String
+  label    String
+  order    Int    @default(0)
+
+  lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@map("lesson_checklists")
+}
+
+model TrailProgress {
+  id             String   @id @default(cuid())
+  userId         String
+  trailId        String
+  lessonId       String?
+  completedLessons String[] @default([]) // array of lesson IDs
+  percentage     Float    @default(0)
+  completedAt    DateTime?
+  updatedAt      DateTime @updatedAt
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  trail  Trail  @relation(fields: [trailId], references: [id], onDelete: Cascade)
+  lesson Lesson? @relation(fields: [lessonId], references: [id])
+
+  @@unique([userId, trailId])
+  @@map("trail_progress")
+}
+
+// ─── Daily Habit & Streak ────────────────────────────────────────────────────
+
+model HabitLog {
+  id           String   @id @default(cuid())
+  userId       String
+  date         DateTime @db.Date
+  morningDone  Boolean  @default(false)
+  nightDone    Boolean  @default(false)
+  allDayDone   Boolean  @default(false)
+  completedAt  DateTime?
+  createdAt    DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, date])
+  @@map("habit_logs")
+}
+
+// ─── Progress Photos ─────────────────────────────────────────────────────────
+
+model ProgressPhoto {
+  id        String   @id @default(cuid())
+  userId    String
+  url       String
+  angle     String   // "front" | "side"
+  takenAt   DateTime @default(now())
+  notes     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("progress_photos")
+}
+
+// ─── Community ───────────────────────────────────────────────────────────────
+
+model Post {
+  id        String   @id @default(cuid())
+  userId    String
+  content   String   @db.Text
+  imageUrl  String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  comments Comment[]
+  likes    Like[]
+
+  @@map("posts")
+}
+
+model Comment {
+  id        String   @id @default(cuid())
+  postId    String
+  userId    String
+  content   String
+  createdAt DateTime @default(now())
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("comments")
+}
+
+model Like {
+  id        String   @id @default(cuid())
+  postId    String
+  userId    String
+  createdAt DateTime @default(now())
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, userId])
+  @@map("likes")
+}
+
+// ─── Badges ──────────────────────────────────────────────────────────────────
+
+model UserBadge {
+  id          String    @id @default(cuid())
+  userId      String
+  badge       BadgeType
+  earnedAt    DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, badge])
+  @@map("user_badges")
+}
