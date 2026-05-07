@@ -1,24 +1,20 @@
 headersOrigin = "inline"
 redirectsOrigin = "inline"
 
-[images]
-remote_images = ["^(?:https:\\/\\/(?!\\.)[^/]*?\\.supabase\\.co(?:\\/(?!\\.)(?:(?:(?!(?:^|\\/)\\.).)*?)|$))$", "^(?:https:\\/\\/(?!\\.)[^/]*?\\.cloudflare\\.com(?:\\/(?!\\.)(?:(?:(?!(?:^|\\/)\\.).)*?)|$))$", "^(?:https:\\/\\/lh3\\.googleusercontent\\.com(?:\\/(?!\\.)(?:(?:(?!(?:^|\\/)\\.).)*?)|$))$"]
-
 [functions]
 
 [functions."*"]
 
 [[plugins]]
-origin = "config"
+origin = "default"
 package = "@netlify/plugin-nextjs"
 
 [plugins.inputs]
 
 [build]
-publish = "C:\\Users\\Administrator\\Desktop\\GLOWSZ\\glowsz-app\\.next"
+publish = "C:\\Users\\Administrator\\Desktop\\GLOWSZ\\glowsz-app\\out"
 publishOrigin = "config"
 commandOrigin = "config"
-base = "C:\\Users\\Administrator\\Desktop\\GLOWSZ\\glowsz-app"
 command = "npm run build"
 
 [build.environment]
